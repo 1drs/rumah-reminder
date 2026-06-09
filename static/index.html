@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RumahKeep — Pengingat Rumah Tangga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css?v=2">
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <span class="logo-icon">⌂</span>
+      <div>
+        <div class="logo-name">RumahKeep</div>
+        <div class="logo-tagline">Pengingat Rumah Tangga</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Menu</div>
+    <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </a>
+    <a class="nav-item" data-page="items" onclick="navigate('items')">
+      <span class="nav-icon">◫</span> Semua Item
+    </a>
+    <a class="nav-item" data-page="notifications" onclick="navigate('notifications')">
+      <span class="nav-icon">◉</span> Notifikasi
+      <span class="badge" id="notif-badge">0</span>
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Kategori</div>
+    <div id="category-list"></div>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="btn-add-sidebar" onclick="openModal()">
+      + Tambah Item Baru
+    </button>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title" id="page-title">Dashboard</div>
+    </div>
+    <div class="topbar-right">
+      <div class="today-badge">
+        <span class="today-label">Hari ini</span>
+        <span class="today-date" id="today-display"></span>
+      </div>
+      <button class="btn-primary" onclick="openModal()">+ Tambah</button>
+    </div>
+  </header>
+
+  <!-- Page: Dashboard -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card stat-total clickable" onclick="filterByStatus('all')" title="Lihat semua item">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">Total Item</div>
+        <div class="stat-hint">Lihat semua &rarr;</div>
+      </div>
+      <div class="stat-card stat-overdue clickable" onclick="filterByStatus('overdue')" title="Lihat item lewat jadwal">
+        <div class="stat-num" id="stat-overdue">0</div>
+        <div class="stat-label">Lewat Jadwal</div>
+        <div class="stat-hint">Lihat semua &rarr;</div>
+      </div>
+      <div class="stat-card stat-today clickable" onclick="filterByStatus('today')" title="Lihat item jadwal hari ini">
+        <div class="stat-num" id="stat-today">0</div>
+        <div class="stat-label">Hari Ini</div>
+        <div class="stat-hint">Lihat semua &rarr;</div>
+      </div>
+      <div class="stat-card stat-soon clickable" onclick="filterByStatus('soon')" title="Lihat item 7 hari ke depan">
+        <div class="stat-num" id="stat-soon">0</div>
+        <div class="stat-label">7 Hari ke Depan</div>
+        <div class="stat-hint">Lihat semua &rarr;</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <h2 class="section-title">Perlu Perhatian Sekarang</h2>
+    </div>
+    <div id="urgent-list" class="item-grid"></div>
+
+    <div class="section-header">
+      <h2 class="section-title">Semua Item Aktif</h2>
+    </div>
+    <div id="dashboard-items" class="item-grid"></div>
+  </div>
+
+  <!-- Page: All Items -->
+  <div class="page" id="page-items">
+    <div id="filter-banner"></div>
+    <div class="filter-bar">
+      <input type="text" class="search-input" id="search-input" placeholder="Cari nama item..." oninput="filterItems()">
+      <select class="filter-select" id="filter-type" onchange="filterItems()">
+        <option value="">Semua Tipe</option>
+        <option value="periodic">Berkala</option>
+        <option value="expiry">Expired</option>
+      </select>
+      <select class="filter-select" id="filter-category" onchange="filterItems()">
+        <option value="">Semua Kategori</option>
+      </select>
+      <select class="filter-select" id="filter-priority" onchange="filterItems()">
+        <option value="">Semua Prioritas</option>
+        <option value="high">Tinggi</option>
+        <option value="medium">Sedang</option>
+        <option value="low">Rendah</option>
+      </select>
+    </div>
+    <div id="items-list" class="item-grid"></div>
+  </div>
+
+  <!-- Page: Notifications -->
+  <div class="page" id="page-notifications">
+    <div class="notif-header">
+      <p class="notif-desc">Item yang memerlukan tindakan segera berdasarkan jadwal dan tanggal expired.</p>
+    </div>
+    <div id="notif-list"></div>
+  </div>
+</main>
+
+<!-- Modal Tambah/Edit Item -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-title">Tambah Item Baru</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <form class="modal-body" id="item-form" onsubmit="submitItem(event)">
+
+      <!-- Step Indicator -->
+      <div class="step-tabs">
+        <div class="step-tab active" data-step="1">① Data Umum</div>
+        <div class="step-tab" data-step="2">② Detail</div>
+      </div>
+
+      <!-- Step 1: Data Umum -->
+      <div class="form-step active" id="step-1">
+        <div class="form-row">
+          <div class="form-group full">
+            <label>Nama Item / Kegiatan <span class="required">*</span></label>
+            <input type="text" id="f-name" placeholder="Contoh: Ganti Oli Motor Vario" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tipe <span class="required">*</span></label>
+            <div class="type-selector">
+              <label class="type-option">
+                <input type="radio" name="item_type" value="periodic" onchange="switchType('periodic')" required>
+                <span class="type-card">
+                  <span class="type-icon">↻</span>
+                  <span class="type-label">Berkala</span>
+                  <span class="type-desc">Ganti oli, servis, dll</span>
+                </span>
+              </label>
+              <label class="type-option">
+                <input type="radio" name="item_type" value="expiry" onchange="switchType('expiry')">
+                <span class="type-card">
+                  <span class="type-icon">⏱</span>
+                  <span class="type-label">Expired</span>
+                  <span class="type-desc">Obat, makanan, dll</span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Kategori <span class="required">*</span></label>
+            <input type="text" id="f-category" placeholder="Kendaraan, Obat-obatan..." list="category-suggestions" required>
+            <datalist id="category-suggestions">
+              <option value="Kendaraan">
+              <option value="Obat-obatan">
+              <option value="Makanan">
+              <option value="Perawatan Rumah">
+              <option value="Elektronik">
+              <option value="Keuangan">
+              <option value="Lainnya">
+            </datalist>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prioritas</label>
+            <select id="f-priority">
+              <option value="">— Tidak diset —</option>
+              <option value="high">🔴 Tinggi</option>
+              <option value="medium">🟡 Sedang</option>
+              <option value="low">🟢 Rendah</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Lokasi Penyimpanan</label>
+            <input type="text" id="f-storage" placeholder="Contoh: Kotak P3K Lantai 1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full">
+            <label>Deskripsi / Catatan</label>
+            <textarea id="f-description" rows="2" placeholder="Keterangan tambahan..."></textarea>
+          </div>
+        </div>
+        <div class="form-actions-step">
+          <button type="button" class="btn-next" onclick="goStep(2)">Lanjut →</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Detail berdasarkan tipe -->
+      <div class="form-step" id="step-2">
+
+        <!-- Periodic Fields -->
+        <div id="periodic-fields" class="type-fields hidden">
+          <div class="fields-label">⟳ Pengaturan Berkala</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tanggal Mulai</label>
+              <input type="date" id="f-start-date">
+            </div>
+            <div class="form-group">
+              <label>Terakhir Dilakukan</label>
+              <input type="date" id="f-last-done">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Interval <span class="required">*</span></label>
+              <div class="interval-input">
+                <input type="number" id="f-interval-value" min="1" placeholder="2" style="width:80px">
+                <select id="f-interval-unit">
+                  <option value="days">Hari</option>
+                  <option value="weeks">Minggu</option>
+                  <option value="months" selected>Bulan</option>
+                  <option value="years">Tahun</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Ingatkan H- (hari sebelum)</label>
+              <input type="number" id="f-reminder-before" min="0" value="3" placeholder="3">
+            </div>
+          </div>
+        </div>
+
+        <!-- Expiry Fields -->
+        <div id="expiry-fields" class="type-fields hidden">
+          <div class="fields-label">⏱ Informasi Expired</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tanggal Pembelian</label>
+              <input type="date" id="f-purchase-date">
+            </div>
+            <div class="form-group">
+              <label>Tanggal Expired <span class="required">*</span></label>
+              <input type="date" id="f-expiry-date">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Ingatkan H- (hari sebelum expired)</label>
+              <input type="number" id="f-alert-before" min="0" value="7" placeholder="7">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tambahan -->
+        <div class="form-row">
+          <div class="form-group full">
+            <label>URL Foto / Gambar Barang</label>
+            <input type="url" id="f-image-url" placeholder="https://...">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full">
+            <label>Link Manual / Invoice</label>
+            <input type="url" id="f-link-url" placeholder="https://...">
+          </div>
+        </div>
+
+        <div class="form-actions-step">
+          <button type="button" class="btn-back" onclick="goStep(1)">← Kembali</button>
+          <button type="submit" class="btn-submit" id="submit-btn">Simpan Item</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detail-overlay" onclick="closeDetailOutside(event)">
+  <div class="modal modal-detail" id="detail-modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="detail-title">Detail Item</h3>
+      <button class="modal-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </div>
+</div>
+
+<script src="/js/app.js?v=2"></script>
+</body>
+</html>
